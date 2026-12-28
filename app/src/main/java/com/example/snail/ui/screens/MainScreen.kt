@@ -49,9 +49,7 @@ fun MainScreen(
     onNewRoutine: () -> Unit,
     onNewTraining: () -> Unit,
     onDeleteWorkout: (Long) -> Unit,
-    onEditWorkout: (SavedWorkout) -> Unit,
-    onTransfer: () -> Unit,
-    onProgress: () -> Unit
+    onTransfer: () -> Unit
 ) {
     val confirmation = rememberConfirmationState()
     val historyListState = rememberLazyListState(
@@ -71,7 +69,7 @@ fun MainScreen(
             .background(Color.Black)
     ) {
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
-            IconButton(onClick = onTransfer, modifier = Modifier.semanticsLabel("Exportar o importar datos")) { Text("⇅") }
+            IconButton(onClick = onTransfer, modifier = Modifier.semanticsLabel("Exportar o importar datos")) { Text("⇅", color = Color.White) }
         }
         LazyColumn(
             state = historyListState,
@@ -136,9 +134,6 @@ fun MainScreen(
                             text = "${workout.startMotivation} ➜ ${workout.endMotivation}",
                             color = historyContentColor
                         )
-                        IconButton(onClick = { onEditWorkout(workout) }, modifier = Modifier.semanticsLabel("Editar entrenamiento")) {
-                            Text("✎", color = historyContentColor)
-                        }
                     }
 
                     workout.exercises.forEach { exercise ->
@@ -163,13 +158,12 @@ fun MainScreen(
                                         .height(IntrinsicSize.Min)
                                 ) {
                                     WorkoutCell(
-                                        "${set.number}${if (set.isExtra) " +" else ""}",
+                                        set.number.toString(),
                                         Modifier.weight(1f),
                                         historyContentColor
                                     )
                                     WorkoutCell(
-                                        text = if (exercise.isCardio) "${set.intensity} Intensidad × ${set.minutes} Minutos"
-                                            else "${set.kilograms} KG × ${set.repetitions} Reps.",
+                                        text = "${set.kilograms} KG × ${set.repetitions} Reps.",
                                         modifier = Modifier.weight(2f),
                                         color = historyContentColor
                                     )
@@ -182,8 +176,6 @@ fun MainScreen(
             }
         }
 
-        OutlinedButton(onClick = onProgress, modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 12.dp),
-            border = BorderStroke(1.dp, Color.White), colors = outlinedActionColors()) { ActionText("Progreso") }
         Row(
             modifier = Modifier.bottomActionsLayout()
         ) {
@@ -198,7 +190,7 @@ fun MainScreen(
                     contentColor = Color.White
                 )
             ) {
-                ActionText("+ Rutina")
+                Text("+ Rutina")
             }
 
             Button(
@@ -214,7 +206,7 @@ fun MainScreen(
                     disabledContentColor = com.example.snail.ui.theme.SnailLightGray
                 )
             ) {
-                ActionText("+ Entrenamiento")
+                Text("+ Entrenamiento")
             }
         }
     }
@@ -230,11 +222,8 @@ private fun Long.weekStart(): String? {
     }
     return SimpleDateFormat("yyyyMMdd", Locale.ROOT).format(calendar.time)
 }
-
-private fun Long.toDisplayDateTime(): String {
-    if (this <= 0L) return "Fecha y hora no disponibles"
-    return SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(this))
-}
+private fun Long.toDisplayDateTime(): String = if (this <= 0L) "Fecha y hora no disponibles"
+    else SimpleDateFormat("dd/MM/yyyy HH:mm", Locale.getDefault()).format(Date(this))
 
 @Composable
 private fun WorkoutCell(

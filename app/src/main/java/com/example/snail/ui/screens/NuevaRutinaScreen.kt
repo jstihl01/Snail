@@ -62,7 +62,6 @@ fun NuevaRutinaScreen(routineName: String, onRoutineNameChange: (String) -> Unit
                             IconButton(onClick = { onExerciseItemsChange(exerciseItems.filterNot { it.id == exercise.id }) }) { TrashIcon() }
                             Text(exercise.name, Modifier.weight(1f))
                         }
-                        if (exercise.note.isNotBlank()) Text(exercise.note, style = MaterialTheme.typography.bodySmall)
                         val values = if (exercise.isCardio) listOf(exercise.series, exercise.intensity, exercise.minutes)
                             else listOf(exercise.series, exercise.minRepetitions, exercise.maxRepetitions, exercise.rir)
                         val hints = if (exercise.isCardio) listOf("Series*", "Intensidad*", "Minutos*")

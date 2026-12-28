@@ -72,12 +72,11 @@ fun NuevoEntrenamientoScreen(routine: SavedRoutine, workouts: List<SavedWorkout>
                     item(key = "header-$e") {
                         Column(Modifier.padding(top = 12.dp).background(background, RoundedCornerShape(topStart = 12.dp, topEnd = 12.dp)).padding(12.dp)) {
                             Text(exercise.name)
-                            if (exercise.note.isNotBlank()) Text(exercise.note, style = MaterialTheme.typography.bodySmall)
                             Row(Modifier.fillMaxWidth().padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 Text("Serie", Modifier.weight(0.65f), textAlign = TextAlign.Center)
                                 Text(if (exercise.isCardio) "Intensidad" else "KG", Modifier.weight(1f), textAlign = TextAlign.Center)
                                 Text(if (exercise.isCardio) "Minutos" else "Reps.", Modifier.weight(1f), textAlign = TextAlign.Center)
-                                if (!exercise.isCardio && (exercise.targetRir.isNotBlank() || sets[e].any { it.rir.isNotBlank() }))
+                                if (!exercise.isCardio)
                                     Text("RIR", Modifier.weight(0.65f), textAlign = TextAlign.Center)
                             }
                         }
@@ -86,8 +85,8 @@ fun NuevoEntrenamientoScreen(routine: SavedRoutine, workouts: List<SavedWorkout>
                         item(key = "set-$e-${set.number}") {
                             Row(Modifier.fillMaxWidth().background(background).padding(horizontal = 12.dp, vertical = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                                Text("${set.number}${if (set.isExtra) " +" else ""}", Modifier.weight(0.65f)
-                                    .semanticsLabel(if (set.isExtra) "Serie ${set.number}, extra" else "Serie ${set.number}"), textAlign = TextAlign.Center)
+                                Text("${set.number}", Modifier.weight(0.65f)
+                                    .semanticsLabel("Serie ${set.number}"), textAlign = TextAlign.Center)
                                 val kgReference = remember(exercise, history) {
                                     RoutineExercise(e.toLong(), exercise.name, minRepetitions = splitRepetitionRange(exercise.targetRepetitions).first)
                                         .kilogramsReference(history)
@@ -106,7 +105,7 @@ fun NuevoEntrenamientoScreen(routine: SavedRoutine, workouts: List<SavedWorkout>
                                         onNext = { next(field) }, last = field == fields.lastOrNull(), boldHint = !exercise.isCardio && column == 0,
                                         label = "${exercise.name}, serie ${set.number}, ${if (exercise.isCardio) { if (column == 0) "Intensidad" else "Minutos" } else { if (column == 0) "KG" else "Reps." }}")
                                 }
-                                if (!exercise.isCardio && (exercise.targetRir.isNotBlank() || sets[e].any { it.rir.isNotBlank() }))
+                                if (!exercise.isCardio)
                                     Text(set.rir, Modifier.weight(0.65f), textAlign = TextAlign.Center)
                             }
                         }

@@ -21,7 +21,7 @@ class MainActivity : ComponentActivity() {
     }
 }
 
-private enum class AppScreen { MAIN, ROUTINE, EXERCISES, ROUTINES, TRAINING, PROGRESS }
+private enum class AppScreen { MAIN, ROUTINE, EXERCISES, ROUTINES, TRAINING }
 
 @Composable
 private fun SnailApp() {
@@ -35,9 +35,7 @@ private fun SnailApp() {
     var nextId by remember { mutableLongStateOf(data.nextId()) }
     var routineName by remember { mutableStateOf("") }
     var routineExercises by remember { mutableStateOf(emptyList<RoutineExercise>()) }
-    var editingRoutine by remember { mutableStateOf<SavedRoutine?>(null) }
     var trainingRoutine by remember { mutableStateOf<SavedRoutine?>(null) }
-    var editingWorkout by remember { mutableStateOf<SavedWorkout?>(null) }
     var transfer by remember { mutableStateOf(false) }
 
     fun save(updated: AppData): Boolean = try {
@@ -48,8 +46,7 @@ private fun SnailApp() {
     } catch (exception: Exception) { error = exception.message ?: "Error al guardar"; false }
     fun cancelRoutine() {
         routineName = ""; routineExercises = emptyList()
-        current = if (editingRoutine == null) AppScreen.MAIN else AppScreen.ROUTINES
-        editingRoutine = null
+        current = AppScreen.MAIN
     }
     fun closeExercises() {
         save(data.copy(exercises = data.exercises.filter { it.name.isNotBlank() }.map { it.copy(selected = false, selectionOrder = null) }))
@@ -61,55 +58,38 @@ private fun SnailApp() {
         // Selection is transient; avoid rewriting all history on every catalogue tap.
         if (catalogue(items) == catalogue(data.exercises)) data = updated else save(updated)
     }
-    BackHandler(enabled = current == AppScreen.EXERCISES || current == AppScreen.ROUTINES || current == AppScreen.PROGRESS) {
+    BackHandler(enabled = current == AppScreen.EXERCISES || current == AppScreen.ROUTINES) {
         if (current == AppScreen.EXERCISES) closeExercises() else current = AppScreen.MAIN
     }
     when (current) {
         AppScreen.MAIN -> MainScreen(data.workouts, data.routines.isNotEmpty(),
-            onNewRoutine = { editingRoutine = null; routineName = ""; routineExercises = emptyList(); current = AppScreen.ROUTINE },
-            onNewTraining = { current = AppScreen.ROUTINES }, onDeleteWorkout = { id -> save(data.copy(workouts = data.workouts.filterNot { it.id == id })) },
-            onEditWorkout = { workout ->
-                editingWorkout = workout
-                trainingRoutine = SavedRoutine(workout.routineId ?: -1, workout.routineName, emptyList(), workout.colorIndex)
-                current = AppScreen.TRAINING
-            }, onTransfer = { transfer = true }, onProgress = { current = AppScreen.PROGRESS })
+            onNewRoutine = { routineName = ""; routineExercises = emptyList(); current = AppScreen.ROUTINE },
+            onNewTraining = { current = AppScreen.ROUTINES },
+            onDeleteWorkout = { id -> save(data.copy(workouts = data.workouts.filterNot { it.id == id })) },
+            onTransfer = { transfer = true })
         AppScreen.ROUTINE -> NuevaRutinaScreen(routineName, { routineName = it }, routineExercises, { routineExercises = it },
             onBack = ::cancelRoutine, onNewExercise = { current = AppScreen.EXERCISES }, onSave = {
-                val previous = editingRoutine
-                val updated = if (previous == null)
-                    data.copy(routines = data.routines + SavedRoutine(nextId++, routineName.trim(), routineExercises))
-                else data.editRoutine(previous.id, nextId++, routineName, routineExercises)
+                val updated = data.copy(routines = data.routines + SavedRoutine(nextId++, routineName.trim(), routineExercises))
                 if (save(updated)) cancelRoutine()
             })
-        AppScreen.EXERCISES -> AñadirEjercicioScreen(data.exercises, ::changeExercises,
-            onBack = ::closeExercises, nextId = { nextId++ }, onAdd = { selected ->
+        AppScreen.EXERCISES -> AñadirEjercicioScreen(data.exercises.sortedByExerciseName(), ::changeExercises,
+            onBack = ::closeExercises, onAdd = { names ->
                 var id = (routineExercises.maxOfOrNull { it.id } ?: -1) + 1
-                routineExercises = routineExercises + selected.map {
-                    RoutineExercise(id++, it.name, note = it.note, muscleGroup = it.muscleGroup, isCardio = it.isCardio, sourceExerciseId = it.id)
-                }
+                routineExercises = routineExercises + names.map { RoutineExercise(id++, it) }
                 closeExercises()
             })
-        AppScreen.ROUTINES -> MisRutinasScreen(data.routines, data.folders, onBack = { current = AppScreen.MAIN },
+        AppScreen.ROUTINES -> MisRutinasScreen(data.routines, onBack = { current = AppScreen.MAIN },
             onDeleteRoutine = { id -> save(data.copy(routines = data.routines.filterNot { it.id == id })) },
-            onStart = { trainingRoutine = it; editingWorkout = null; current = AppScreen.TRAINING },
-            onEdit = { editingRoutine = it; routineName = it.name; routineExercises = it.exercises; current = AppScreen.ROUTINE },
-            onCreateFolder = { save(data.copy(folders = data.folders + RoutineFolder(nextId++, it))) },
-            onAssign = { id, folder -> save(data.copy(routines = data.routines.map { if (it.id == id) it.copy(folderId = folder) else it })) },
-            onMove = { id, direction -> save(data.moveRoutine(id, direction)) },
+            onStart = { trainingRoutine = it; current = AppScreen.TRAINING },
             onRoutineColorChange = { id, color -> save(data.changeRoutineColor(id, color)) })
         AppScreen.TRAINING -> trainingRoutine?.let { routine ->
             NuevoEntrenamientoScreen(routine, data.workouts, onBack = {
-                current = if (editingWorkout == null) AppScreen.ROUTINES else AppScreen.MAIN
-                trainingRoutine = null; editingWorkout = null
-            }, editing = editingWorkout, onSave = { exercises, start, end ->
-                val prior = editingWorkout
-                val workout = prior?.copy(exercises = exercises, startMotivation = start, endMotivation = end)
-                    ?: SavedWorkout(nextId++, routine.name, System.currentTimeMillis(), exercises, routine.colorIndex, routine.id, start, end)
-                val updated = if (prior == null) data.copy(workouts = data.workouts + workout) else data.editWorkout(workout)
-                if (save(updated)) { editingWorkout = null; trainingRoutine = null; current = AppScreen.MAIN }
+                current = AppScreen.ROUTINES; trainingRoutine = null
+            }, onSave = { exercises, start, end ->
+                val workout = SavedWorkout(nextId++, routine.name, System.currentTimeMillis(), exercises, routine.colorIndex, routine.id, start, end)
+                if (save(data.copy(workouts = data.workouts + workout))) { trainingRoutine = null; current = AppScreen.MAIN }
             })
         }
-        AppScreen.PROGRESS -> ProgresoScreen(data.workouts) { current = AppScreen.MAIN }
     }
     if (transfer) DataTransferDialog(data, onImport = { save(it) }, onDismiss = { transfer = false })
     error?.let { message -> androidx.compose.material3.AlertDialog(onDismissRequest = { error = null },

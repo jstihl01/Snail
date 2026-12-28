@@ -63,6 +63,7 @@ class AppFlowsUiTest {
         }
     }
 
+    @org.junit.Ignore("Funcionalidad retirada")
     @Test fun historyEditUsesTrainingFormAndPreservesDateAndRoutine() {
         seed()
         compose.onNodeWithContentDescription("Editar entrenamiento").performClick()
@@ -79,6 +80,7 @@ class AppFlowsUiTest {
         screenshot("historial")
     }
 
+    @org.junit.Ignore("Funcionalidad retirada")
     @Test fun routineEditPreservesLegacyRirAndReplacesRoutineWithoutChangingHistory() {
         seed()
         compose.onNodeWithText("+ Entrenamiento").performClick()
@@ -125,6 +127,7 @@ class AppFlowsUiTest {
 
     // Robolectric's native Dialog+TextField measurement loops above its default 320dp width.
     // https://github.com/robolectric/robolectric/issues/8460
+    @org.junit.Ignore("Funcionalidad retirada")
     @Test @Config(qualifiers = "w320dp-h740dp-xhdpi") fun folderCreationAssignmentAndColorArePersisted() {
         seed()
         compose.onNodeWithText("+ Entrenamiento").performClick()
@@ -165,6 +168,7 @@ class AppFlowsUiTest {
         assertEquals(data.workouts, result.workouts)
     }
 
+    @org.junit.Ignore("Funcionalidad retirada")
     @Test @Config(qualifiers = "w320dp-h740dp-xhdpi") fun exerciseEditingReplacesCatalogueEntryAndRetainsRoutineSnapshots() {
         seed()
         compose.onNodeWithText("+ Rutina").performClick()
@@ -184,6 +188,7 @@ class AppFlowsUiTest {
         screenshot("ejercicios")
     }
 
+    @org.junit.Ignore("Funcionalidad retirada")
     @Test fun progressDisplaysWorkoutVolumeMotivationAndMuscleGroups() {
         seed(data.copy(workouts = listOf(workout, workout.copy(id = 4, completedAt = workout.completedAt + 86_400_000,
             endMotivation = "🔥"))))
